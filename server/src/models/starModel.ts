@@ -11,16 +11,15 @@ export const starModel = {
     return result.rows;
   },
 
-  async findByUserId(userId: string): Promise<Omit<StarRecord, 'user_id'> | null> {
+  async findAllByUserId(userId: string): Promise<Omit<StarRecord, 'user_id'>[]> {
     const result = await pool.query<Omit<StarRecord, 'user_id'>>(
       `SELECT id, drawing, color, wish, created_at
        FROM stars
        WHERE user_id = $1
-       ORDER BY created_at DESC
-       LIMIT 1`,
+       ORDER BY created_at DESC`,
       [userId]
     );
-    return result.rows[0] ?? null;
+    return result.rows;
   },
 
   async existsByUserId(userId: string): Promise<boolean> {

@@ -10,6 +10,7 @@ import { selectStar, setTrackedStarId, toggleTrackMyStar } from '../store/slices
 
 interface GalaxyLocationState {
   trackMyStar?: boolean;
+  trackStarId?: string;
 }
 
 export function GalaxyPage() {
@@ -20,10 +21,14 @@ export function GalaxyPage() {
   const state = (location.state as GalaxyLocationState | null) ?? null;
 
   useEffect(() => {
+    if (state?.trackStarId) {
+      dispatch(setTrackedStarId(state.trackStarId));
+      return;
+    }
     if (state?.trackMyStar && myStar) {
       dispatch(setTrackedStarId(myStar.id));
     }
-  }, [dispatch, state?.trackMyStar, myStar]);
+  }, [dispatch, state?.trackStarId, state?.trackMyStar, myStar]);
 
   return (
     <div className="galaxy-page">

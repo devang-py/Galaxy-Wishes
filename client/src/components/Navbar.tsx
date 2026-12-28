@@ -61,6 +61,9 @@ export function Navbar({ onTrackMyStar, isTracking = false }: NavbarProps) {
         </button>
         {user ? (
           <>
+            <Link to="/my-stars" className="nav-link">
+              My Stars
+            </Link>
             {user.hasStar && (
               <button
                 type="button"
