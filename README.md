@@ -58,7 +58,7 @@ cp .env.example .env
 
 Fill in `server/.env`:
 - `DATABASE_URL` — your Neon PostgreSQL **pooled** connection string
-- `JWT_SECRET` — a long random string (`node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`)
+- `JWT_SECRET` — a long random string (choose your own im not telling mine )
 
 Apply the database schema and start the dev server:
 
