@@ -5,10 +5,6 @@ interface StarsResponse {
   stars: Star[];
 }
 
-interface StarResponse {
-  star: Star | null;
-}
-
 export interface CreateStarPayload {
   drawing: Stroke[];
   color: string;
@@ -20,8 +16,8 @@ export const starService = {
     return apiRequest<StarsResponse>('/api/stars');
   },
 
-  getMine() {
-    return apiRequest<StarResponse>('/api/stars/me');
+  listMine() {
+    return apiRequest<StarsResponse>('/api/stars/mine');
   },
 
   create(payload: CreateStarPayload) {

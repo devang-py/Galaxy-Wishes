@@ -27,15 +27,15 @@ export const starController = {
     }
   },
 
-  async getMine(req: Request, res: Response, next: NextFunction): Promise<void> {
+  async listMine(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       if (!req.userId) {
         res.status(401).json({ error: 'Authentication required' });
         return;
       }
 
-      const star = await starModel.findByUserId(req.userId);
-      res.json({ star: star ? toPublicStar(star) : null });
+      const stars = await starModel.findAllByUserId(req.userId);
+      res.json({ stars: stars.map(toPublicStar) });
     } catch (err) {
       next(err);
     }
@@ -55,7 +55,6 @@ export const starController = {
       }
 
       const { drawing, color, wish } = parsed.data;
-
       const created = await starModel.create(req.userId, drawing, color, wish);
       res.status(201).json({ star: toPublicStar(created) });
     } catch (err) {

@@ -6,7 +6,9 @@ import { logoutUser, markHasStar } from './authSlice';
 
 interface StarsState {
   items: Star[];
-  myStar: Star | null;
+  myStars: Star[];
+  myStarsLoading: boolean;
+  myStarsError: string | null;
   selectedStar: Star | null;
   trackedStarId: string | null;
   loading: boolean;
@@ -18,7 +20,9 @@ interface StarsState {
 
 const initialState: StarsState = {
   items: [],
-  myStar: null,
+  myStars: [],
+  myStarsLoading: false,
+  myStarsError: null,
   selectedStar: null,
   trackedStarId: null,
   loading: false,
@@ -41,16 +45,16 @@ export const fetchStars = createAsyncThunk<
   }
 });
 
-export const fetchMyStar = createAsyncThunk<
-  Star | null,
+export const fetchMyStars = createAsyncThunk<
+  Star[],
   void,
   { rejectValue: ApiErrorPayload }
 >('stars/fetchMine', async (_, { rejectWithValue }) => {
   try {
-    const { star } = await starService.getMine();
-    return star;
+    const { stars } = await starService.listMine();
+    return stars;
   } catch (err) {
-    return rejectWithValue(toApiErrorPayload(err, 'Unable to load your star'));
+    return rejectWithValue(toApiErrorPayload(err, 'Unable to load your stars'));
   }
 });
 
@@ -79,9 +83,10 @@ const starsSlice = createSlice({
       state.trackedStarId = action.payload;
     },
     toggleTrackMyStar(state) {
-      if (!state.myStar) return;
+      const latest = state.myStars[0];
+      if (!latest) return;
       state.trackedStarId =
-        state.trackedStarId === state.myStar.id ? null : state.myStar.id;
+        state.trackedStarId === latest.id ? null : latest.id;
     },
     clearCreateErrors(state) {
       state.createError = null;
@@ -103,12 +108,18 @@ const starsSlice = createSlice({
         state.loading = false;
         state.error = action.payload?.message ?? 'Unable to load stars';
       })
-      // fetchMyStar
-      .addCase(fetchMyStar.fulfilled, (state, action) => {
-        state.myStar = action.payload;
+      // fetchMyStars
+      .addCase(fetchMyStars.pending, (state) => {
+        state.myStarsLoading = true;
+        state.myStarsError = null;
       })
-      .addCase(fetchMyStar.rejected, (state) => {
-        state.myStar = null;
+      .addCase(fetchMyStars.fulfilled, (state, action) => {
+        state.myStars = action.payload;
+        state.myStarsLoading = false;
+      })
+      .addCase(fetchMyStars.rejected, (state, action) => {
+        state.myStarsLoading = false;
+        state.myStarsError = action.payload?.message ?? 'Unable to load your stars';
       })
       // createStar
       .addCase(createStar.pending, (state) => {
@@ -118,7 +129,7 @@ const starsSlice = createSlice({
       })
       .addCase(createStar.fulfilled, (state, action) => {
         state.creating = false;
-        state.myStar = action.payload;
+        state.myStars.unshift(action.payload);
         state.items.unshift(action.payload);
         state.trackedStarId = action.payload.id;
       })
@@ -129,7 +140,9 @@ const starsSlice = createSlice({
       })
       // Clear user-specific star state on logout
       .addCase(logoutUser.fulfilled, (state) => {
-        state.myStar = null;
+        state.myStars = [];
+        state.myStarsLoading = false;
+        state.myStarsError = null;
         state.trackedStarId = null;
         state.createError = null;
         state.createFieldErrors = {};

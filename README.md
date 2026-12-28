@@ -108,5 +108,5 @@ All validation failures return structured JSON: `{ error, fieldErrors }`.
 | POST | `/api/auth/logout` | Public | Clear auth cookie |
 | GET | `/api/auth/me` | Protected | Current user + `hasStar` flag |
 | GET | `/api/stars` | Public | All stars (no user emails or user IDs returned) |
-| GET | `/api/stars/me` | Protected | Current user's most recent star (or `null`) |
+| GET | `/api/stars/mine` | Protected | Current user's stars, newest first |
 | POST | `/api/stars` | Protected | Create a new star (users may create multiple) |
