@@ -1,0 +1,146 @@
+import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
+import { toApiErrorPayload, type ApiErrorPayload, type FieldErrors } from '../../services/api';
+import { authService } from '../../services/authService';
+import type { User } from '../../types';
+
+interface Credentials {
+  email: string;
+  password: string;
+}
+
+interface AuthState {
+  user: User | null;
+  initialized: boolean;
+  loading: boolean;
+  submitting: boolean;
+  error: string | null;
+  fieldErrors: FieldErrors;
+}
+
+const initialState: AuthState = {
+  user: null,
+  initialized: false,
+  loading: true,
+  submitting: false,
+  error: null,
+  fieldErrors: {},
+};
+
+export const fetchMe = createAsyncThunk<User | null, void>(
+  'auth/fetchMe',
+  async () => {
+    try {
+      const { user } = await authService.me();
+      return user;
+    } catch {
+      return null;
+    }
+  }
+);
+
+export const loginUser = createAsyncThunk<
+  User,
+  Credentials,
+  { rejectValue: ApiErrorPayload }
+>('auth/login', async ({ email, password }, { rejectWithValue }) => {
+  try {
+    const { user } = await authService.login(email, password);
+    return user;
+  } catch (err) {
+    return rejectWithValue(toApiErrorPayload(err, 'Unable to log in'));
+  }
+});
+
+export const signupUser = createAsyncThunk<
+  User,
+  Credentials,
+  { rejectValue: ApiErrorPayload }
+>('auth/signup', async ({ email, password }, { rejectWithValue }) => {
+  try {
+    const { user } = await authService.signup(email, password);
+    return user;
+  } catch (err) {
+    return rejectWithValue(toApiErrorPayload(err, 'Unable to sign up'));
+  }
+});
+
+export const logoutUser = createAsyncThunk<void, void>(
+  'auth/logout',
+  async () => {
+    await authService.logout();
+  }
+);
+
+const authSlice = createSlice({
+  name: 'auth',
+  initialState,
+  reducers: {
+    markHasStar(state) {
+      if (state.user) {
+        state.user.hasStar = true;
+      }
+    },
+    clearAuthError(state) {
+      state.error = null;
+      state.fieldErrors = {};
+    },
+  },
+  extraReducers: (builder) => {
+    builder
+      // fetchMe
+      .addCase(fetchMe.pending, (state) => {
+        state.loading = true;
+      })
+      .addCase(fetchMe.fulfilled, (state, action) => {
+        state.user = action.payload;
+        state.loading = false;
+        state.initialized = true;
+      })
+      .addCase(fetchMe.rejected, (state) => {
+        state.user = null;
+        state.loading = false;
+        state.initialized = true;
+      })
+      // login
+      .addCase(loginUser.pending, (state) => {
+        state.submitting = true;
+        state.error = null;
+        state.fieldErrors = {};
+      })
+      .addCase(loginUser.fulfilled, (state, action) => {
+        state.user = action.payload;
+        state.submitting = false;
+        state.initialized = true;
+      })
+      .addCase(loginUser.rejected, (state, action) => {
+        state.submitting = false;
+        state.error = action.payload?.message ?? 'Unable to log in';
+        state.fieldErrors = action.payload?.fieldErrors ?? {};
+      })
+      // signup
+      .addCase(signupUser.pending, (state) => {
+        state.submitting = true;
+        state.error = null;
+        state.fieldErrors = {};
+      })
+      .addCase(signupUser.fulfilled, (state, action) => {
+        state.user = action.payload;
+        state.submitting = false;
+        state.initialized = true;
+      })
+      .addCase(signupUser.rejected, (state, action) => {
+        state.submitting = false;
+        state.error = action.payload?.message ?? 'Unable to sign up';
+        state.fieldErrors = action.payload?.fieldErrors ?? {};
+      })
+      // logout
+      .addCase(logoutUser.fulfilled, (state) => {
+        state.user = null;
+        state.error = null;
+        state.fieldErrors = {};
+      });
+  },
+});
+
+export const { markHasStar, clearAuthError } = authSlice.actions;
+export default authSlice.reducer;
