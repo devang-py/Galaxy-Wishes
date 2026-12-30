@@ -1,5 +1,9 @@
 # Galaxy of Wishes
 
+deployed web on render 
+galaxy-wishes.onrender.com
+
+
 A PERN + TypeScript + Redux Toolkit app where users draw glowing neon stars, attach wishes, and watch them drift through a shared night sky.
 
 ## Features
