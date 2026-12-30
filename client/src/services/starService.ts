@@ -26,4 +26,10 @@ export const starService = {
       body: JSON.stringify(payload),
     });
   },
+
+  deleteById(id: string) {
+    return apiRequest<void>(`/api/stars/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    });
+  },
 };

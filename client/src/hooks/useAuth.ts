@@ -4,7 +4,6 @@ import {
   clearAuthError,
   loginUser,
   logoutUser,
-  markHasStar as markHasStarAction,
   signupUser,
 } from '../store/slices/authSlice';
 
@@ -43,7 +42,6 @@ export function useAuth() {
   );
 
   const logout = useCallback(() => dispatch(logoutUser()), [dispatch]);
-  const markHasStar = useCallback(() => dispatch(markHasStarAction()), [dispatch]);
   const clearError = useCallback(() => dispatch(clearAuthError()), [dispatch]);
 
   return {
@@ -51,7 +49,6 @@ export function useAuth() {
     login,
     signup,
     logout,
-    markHasStar,
     clearError,
   };
 }

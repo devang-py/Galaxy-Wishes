@@ -1,7 +1,14 @@
 import type { NextFunction, Request, Response } from 'express';
 import { starModel } from '../models/starModel.js';
 import type { PublicStar, Stroke } from '../types/index.js';
-import { createStarSchema, formatZodError } from '../validators/schemas.js';
+import {
+  createStarSchema,
+  formatZodError,
+  MAX_STARS_PER_USER,
+  starIdSchema,
+} from '../validators/schemas.js';
+
+const STAR_LIMIT_MESSAGE = `You can add up to ${MAX_STARS_PER_USER} stars only.`;
 
 const toPublicStar = (star: {
   id: string;
@@ -55,8 +62,50 @@ export const starController = {
       }
 
       const { drawing, color, wish } = parsed.data;
-      const created = await starModel.create(req.userId, drawing, color, wish);
-      res.status(201).json({ star: toPublicStar(created) });
+      const result = await starModel.createWithLimit(
+        req.userId,
+        drawing,
+        color,
+        wish,
+        MAX_STARS_PER_USER
+      );
+
+      if (result.status === 'user_not_found') {
+        res.status(401).json({ error: 'User no longer exists' });
+        return;
+      }
+
+      if (result.status === 'limit_reached') {
+        res.status(403).json({ error: STAR_LIMIT_MESSAGE });
+        return;
+      }
+
+      res.status(201).json({ star: toPublicStar(result.star) });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async remove(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.userId) {
+        res.status(401).json({ error: 'Authentication required' });
+        return;
+      }
+
+      const parsedId = starIdSchema.safeParse(req.params.id);
+      if (!parsedId.success) {
+        res.status(404).json({ error: 'Star not found' });
+        return;
+      }
+
+      const deleted = await starModel.deleteByIdAndUserId(parsedId.data, req.userId);
+      if (!deleted) {
+        res.status(404).json({ error: 'Star not found' });
+        return;
+      }
+
+      res.status(204).send();
     } catch (err) {
       next(err);
     }

@@ -23,12 +23,13 @@ const signToken = (userId: string): string =>
 
 const toPublicUser = (
   user: { id: string; email: string; created_at: Date },
-  hasStar: boolean
+  starCount: number
 ): PublicUser => ({
   id: user.id,
   email: user.email,
   createdAt: user.created_at.toISOString(),
-  hasStar,
+  hasStar: starCount > 0,
+  starCount,
 });
 
 export const authController = {
@@ -56,7 +57,7 @@ export const authController = {
 
       const token = signToken(user.id);
       res.cookie(env.cookieName, token, getCookieOptions());
-      res.status(201).json({ user: toPublicUser(user, false) });
+      res.status(201).json({ user: toPublicUser(user, 0) });
     } catch (err) {
       next(err);
     }
@@ -84,10 +85,10 @@ export const authController = {
         return;
       }
 
-      const hasStar = await starModel.existsByUserId(user.id);
+      const starCount = await starModel.countByUserId(user.id);
       const token = signToken(user.id);
       res.cookie(env.cookieName, token, getCookieOptions());
-      res.json({ user: toPublicUser(user, hasStar) });
+      res.json({ user: toPublicUser(user, starCount) });
     } catch (err) {
       next(err);
     }
@@ -116,8 +117,8 @@ export const authController = {
         return;
       }
 
-      const hasStar = await starModel.existsByUserId(user.id);
-      res.json({ user: toPublicUser(user, hasStar) });
+      const starCount = await starModel.countByUserId(user.id);
+      res.json({ user: toPublicUser(user, starCount) });
     } catch (err) {
       next(err);
     }

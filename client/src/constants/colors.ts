@@ -10,3 +10,5 @@ export const NEON_COLORS: NeonColorOption[] = [
 
 export const DEFAULT_STAR_COLOR = NEON_COLORS[0].hex;
 export const MAX_WISH_LENGTH = 280;
+export const MAX_STARS_PER_USER = 4;
+export const STAR_LIMIT_MESSAGE = `You can add up to ${MAX_STARS_PER_USER} stars only.`;

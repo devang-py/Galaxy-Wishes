@@ -1,4 +1,4 @@
-import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
+import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/toolkit';
 import { toApiErrorPayload, type ApiErrorPayload, type FieldErrors } from '../../services/api';
 import { authService } from '../../services/authService';
 import type { User } from '../../types';
@@ -75,9 +75,22 @@ const authSlice = createSlice({
   name: 'auth',
   initialState,
   reducers: {
-    markHasStar(state) {
+    setStarCount(state, action: PayloadAction<number>) {
       if (state.user) {
+        state.user.starCount = action.payload;
+        state.user.hasStar = action.payload > 0;
+      }
+    },
+    incrementStarCount(state) {
+      if (state.user) {
+        state.user.starCount += 1;
         state.user.hasStar = true;
+      }
+    },
+    decrementStarCount(state) {
+      if (state.user) {
+        state.user.starCount = Math.max(0, state.user.starCount - 1);
+        state.user.hasStar = state.user.starCount > 0;
       }
     },
     clearAuthError(state) {
@@ -87,7 +100,6 @@ const authSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      // fetchMe
       .addCase(fetchMe.pending, (state) => {
         state.loading = true;
       })
@@ -101,7 +113,6 @@ const authSlice = createSlice({
         state.loading = false;
         state.initialized = true;
       })
-      // login
       .addCase(loginUser.pending, (state) => {
         state.submitting = true;
         state.error = null;
@@ -117,7 +128,6 @@ const authSlice = createSlice({
         state.error = action.payload?.message ?? 'Unable to log in';
         state.fieldErrors = action.payload?.fieldErrors ?? {};
       })
-      // signup
       .addCase(signupUser.pending, (state) => {
         state.submitting = true;
         state.error = null;
@@ -133,7 +143,6 @@ const authSlice = createSlice({
         state.error = action.payload?.message ?? 'Unable to sign up';
         state.fieldErrors = action.payload?.fieldErrors ?? {};
       })
-      // logout
       .addCase(logoutUser.fulfilled, (state) => {
         state.user = null;
         state.error = null;
@@ -142,5 +151,6 @@ const authSlice = createSlice({
   },
 });
 
-export const { markHasStar, clearAuthError } = authSlice.actions;
+export const { setStarCount, incrementStarCount, decrementStarCount, clearAuthError } =
+  authSlice.actions;
 export default authSlice.reducer;
