@@ -1,6 +1,8 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { MAX_STARS_PER_USER, STAR_LIMIT_MESSAGE } from '../constants/colors';
 import { useAuth } from '../hooks/useAuth';
-import { useAppSelector } from '../store/hooks';
+import { useAppDispatch, useAppSelector } from '../store/hooks';
+import { setMyStarsOpen } from '../store/slices/starsSlice';
 
 interface NavbarProps {
   onTrackMyStar?: () => void;
@@ -8,14 +10,23 @@ interface NavbarProps {
 }
 
 export function Navbar({ onTrackMyStar, isTracking = false }: NavbarProps) {
+  const dispatch = useAppDispatch();
   const { user, logout } = useAuth();
   const totalStars = useAppSelector((state) => state.stars.items.length);
   const navigate = useNavigate();
   const location = useLocation();
 
+  const starCount = user?.starCount ?? 0;
+  const atStarLimit = Boolean(user && starCount >= MAX_STARS_PER_USER);
+
   const handleLogout = async () => {
-    await logout();
-    navigate('/');
+    try {
+      await logout();
+    } catch (err) {
+      console.error('[auth] Logout failed:', err);
+    } finally {
+      navigate('/');
+    }
   };
 
   const handleTrackClick = () => {
@@ -26,11 +37,20 @@ export function Navbar({ onTrackMyStar, isTracking = false }: NavbarProps) {
     onTrackMyStar?.();
   };
 
+  const handleMyStarsClick = () => {
+    if (location.pathname !== '/') {
+      navigate('/', { state: { openMyStars: true } });
+      return;
+    }
+    dispatch(setMyStarsOpen(true));
+  };
+
   const handleAddStarClick = () => {
     if (!user) {
       navigate('/login');
       return;
     }
+    if (atStarLimit) return;
     navigate('/create');
   };
 
@@ -48,6 +68,7 @@ export function Navbar({ onTrackMyStar, isTracking = false }: NavbarProps) {
         </Link>
         <p className="navbar__subtitle" aria-live="polite">
           {countText}
+          {user ? ` · ${starCount}/${MAX_STARS_PER_USER} stars used` : ''}
         </p>
       </div>
 
@@ -56,11 +77,17 @@ export function Navbar({ onTrackMyStar, isTracking = false }: NavbarProps) {
           type="button"
           className="nav-link"
           onClick={handleAddStarClick}
+          disabled={atStarLimit}
+          title={atStarLimit ? STAR_LIMIT_MESSAGE : 'Add your star'}
+          aria-label={atStarLimit ? `Add your star (${STAR_LIMIT_MESSAGE})` : 'Add your star'}
         >
           Add your star
         </button>
         {user ? (
           <>
+            <button type="button" className="nav-link" onClick={handleMyStarsClick}>
+              My Stars
+            </button>
             {user.hasStar && (
               <button
                 type="button"

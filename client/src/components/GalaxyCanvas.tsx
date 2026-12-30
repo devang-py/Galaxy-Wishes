@@ -254,14 +254,18 @@ function createStarSprite(star: Star): CachedSprite {
   canvas.height = logicalSize * dpr;
   const ctx = canvas.getContext('2d');
   if (ctx) {
-    ctx.scale(dpr, dpr);
-    renderStarStrokes(ctx, star.drawing, star.color, {
-      lineWidth: 16,
-      glowBlur: 18,
-      scale,
-      offsetX: padding,
-      offsetY: padding,
-    });
+    try {
+      ctx.scale(dpr, dpr);
+      renderStarStrokes(ctx, star.drawing, star.color, {
+        lineWidth: 16,
+        glowBlur: 18,
+        scale,
+        offsetX: padding,
+        offsetY: padding,
+      });
+    } catch (err) {
+      console.error('[canvas] Failed to render star sprite:', star.id, err);
+    }
   }
 
   return { canvas, logicalSize };

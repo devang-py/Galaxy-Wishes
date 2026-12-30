@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
-import { fetchMyStar } from '../store/slices/starsSlice';
+import { fetchMyStars } from '../store/slices/starsSlice';
 
 export function useStars(isAuthenticated: boolean) {
   const dispatch = useAppDispatch();
@@ -8,17 +8,23 @@ export function useStars(isAuthenticated: boolean) {
 
   useEffect(() => {
     if (isAuthenticated) {
-      void dispatch(fetchMyStar());
+      void dispatch(fetchMyStars());
     }
   }, [dispatch, isAuthenticated]);
 
   return {
     stars: starsState.items,
-    myStar: starsState.myStar,
+    myStars: starsState.myStars,
+    myStar: starsState.myStars[0] ?? null,
+    myStarsLoading: starsState.myStarsLoading,
+    myStarsError: starsState.myStarsError,
+    isMyStarsOpen: starsState.isMyStarsOpen,
     selectedStar: starsState.selectedStar,
     trackedStarId: starsState.trackedStarId,
     loading: starsState.loading,
     creating: starsState.creating,
+    deletingIds: starsState.deletingIds,
+    deleteError: starsState.deleteError,
     error: starsState.error,
     createError: starsState.createError,
     createFieldErrors: starsState.createFieldErrors,

@@ -2,15 +2,20 @@ import { createAsyncThunk, createSlice, type PayloadAction } from '@reduxjs/tool
 import { toApiErrorPayload, type ApiErrorPayload, type FieldErrors } from '../../services/api';
 import { starService, type CreateStarPayload } from '../../services/starService';
 import type { Star } from '../../types';
-import { logoutUser, markHasStar } from './authSlice';
+import { decrementStarCount, incrementStarCount, logoutUser, setStarCount } from './authSlice';
 
 interface StarsState {
   items: Star[];
-  myStar: Star | null;
+  myStars: Star[];
+  myStarsLoading: boolean;
+  myStarsError: string | null;
+  isMyStarsOpen: boolean;
   selectedStar: Star | null;
   trackedStarId: string | null;
   loading: boolean;
   creating: boolean;
+  deletingIds: string[];
+  deleteError: string | null;
   error: string | null;
   createError: string | null;
   createFieldErrors: FieldErrors;
@@ -18,11 +23,16 @@ interface StarsState {
 
 const initialState: StarsState = {
   items: [],
-  myStar: null,
+  myStars: [],
+  myStarsLoading: false,
+  myStarsError: null,
+  isMyStarsOpen: false,
   selectedStar: null,
   trackedStarId: null,
   loading: false,
   creating: false,
+  deletingIds: [],
+  deleteError: null,
   error: null,
   createError: null,
   createFieldErrors: {},
@@ -41,16 +51,17 @@ export const fetchStars = createAsyncThunk<
   }
 });
 
-export const fetchMyStar = createAsyncThunk<
-  Star | null,
+export const fetchMyStars = createAsyncThunk<
+  Star[],
   void,
   { rejectValue: ApiErrorPayload }
->('stars/fetchMine', async (_, { rejectWithValue }) => {
+>('stars/fetchMine', async (_, { dispatch, rejectWithValue }) => {
   try {
-    const { star } = await starService.getMine();
-    return star;
+    const { stars } = await starService.listMine();
+    dispatch(setStarCount(stars.length));
+    return stars;
   } catch (err) {
-    return rejectWithValue(toApiErrorPayload(err, 'Unable to load your star'));
+    return rejectWithValue(toApiErrorPayload(err, 'Unable to load your stars'));
   }
 });
 
@@ -61,10 +72,28 @@ export const createStar = createAsyncThunk<
 >('stars/create', async (payload, { dispatch, rejectWithValue }) => {
   try {
     const { star } = await starService.create(payload);
-    dispatch(markHasStar());
+    dispatch(incrementStarCount());
     return star;
   } catch (err) {
-    return rejectWithValue(toApiErrorPayload(err, 'Unable to save your star'));
+    const apiErr = toApiErrorPayload(err, 'Unable to save your star');
+    if (apiErr.status === 403) {
+      void dispatch(fetchMyStars());
+    }
+    return rejectWithValue(apiErr);
+  }
+});
+
+export const deleteStar = createAsyncThunk<
+  string,
+  string,
+  { rejectValue: ApiErrorPayload }
+>('stars/delete', async (starId, { dispatch, rejectWithValue }) => {
+  try {
+    await starService.deleteById(starId);
+    dispatch(decrementStarCount());
+    return starId;
+  } catch (err) {
+    return rejectWithValue(toApiErrorPayload(err, 'Unable to delete star'));
   }
 });
 
@@ -74,23 +103,34 @@ const starsSlice = createSlice({
   reducers: {
     selectStar(state, action: PayloadAction<Star | null>) {
       state.selectedStar = action.payload;
+      state.deleteError = null;
+    },
+    setMyStarsOpen(state, action: PayloadAction<boolean>) {
+      state.isMyStarsOpen = action.payload;
+      if (action.payload) {
+        state.selectedStar = null;
+        state.deleteError = null;
+      }
     },
     setTrackedStarId(state, action: PayloadAction<string | null>) {
       state.trackedStarId = action.payload;
     },
     toggleTrackMyStar(state) {
-      if (!state.myStar) return;
+      const latest = state.myStars[0];
+      if (!latest) return;
       state.trackedStarId =
-        state.trackedStarId === state.myStar.id ? null : state.myStar.id;
+        state.trackedStarId === latest.id ? null : latest.id;
     },
     clearCreateErrors(state) {
       state.createError = null;
       state.createFieldErrors = {};
     },
+    clearDeleteError(state) {
+      state.deleteError = null;
+    },
   },
   extraReducers: (builder) => {
     builder
-      // fetchStars
       .addCase(fetchStars.pending, (state) => {
         state.loading = true;
         state.error = null;
@@ -103,14 +143,18 @@ const starsSlice = createSlice({
         state.loading = false;
         state.error = action.payload?.message ?? 'Unable to load stars';
       })
-      // fetchMyStar
-      .addCase(fetchMyStar.fulfilled, (state, action) => {
-        state.myStar = action.payload;
+      .addCase(fetchMyStars.pending, (state) => {
+        state.myStarsLoading = true;
+        state.myStarsError = null;
       })
-      .addCase(fetchMyStar.rejected, (state) => {
-        state.myStar = null;
+      .addCase(fetchMyStars.fulfilled, (state, action) => {
+        state.myStars = action.payload;
+        state.myStarsLoading = false;
       })
-      // createStar
+      .addCase(fetchMyStars.rejected, (state, action) => {
+        state.myStarsLoading = false;
+        state.myStarsError = action.payload?.message ?? 'Unable to load your stars';
+      })
       .addCase(createStar.pending, (state) => {
         state.creating = true;
         state.createError = null;
@@ -118,7 +162,7 @@ const starsSlice = createSlice({
       })
       .addCase(createStar.fulfilled, (state, action) => {
         state.creating = false;
-        state.myStar = action.payload;
+        state.myStars.unshift(action.payload);
         state.items.unshift(action.payload);
         state.trackedStarId = action.payload.id;
       })
@@ -127,16 +171,48 @@ const starsSlice = createSlice({
         state.createError = action.payload?.message ?? 'Unable to save your star';
         state.createFieldErrors = action.payload?.fieldErrors ?? {};
       })
-      // Clear user-specific star state on logout
+      .addCase(deleteStar.pending, (state, action) => {
+        state.deleteError = null;
+        if (!state.deletingIds.includes(action.meta.arg)) {
+          state.deletingIds.push(action.meta.arg);
+        }
+      })
+      .addCase(deleteStar.fulfilled, (state, action) => {
+        const id = action.payload;
+        state.deletingIds = state.deletingIds.filter((item) => item !== id);
+        state.items = state.items.filter((s) => s.id !== id);
+        state.myStars = state.myStars.filter((s) => s.id !== id);
+        if (state.trackedStarId === id) {
+          state.trackedStarId = null;
+        }
+        if (state.selectedStar?.id === id) {
+          state.selectedStar = null;
+        }
+      })
+      .addCase(deleteStar.rejected, (state, action) => {
+        state.deletingIds = state.deletingIds.filter((item) => item !== action.meta.arg);
+        state.deleteError = action.payload?.message ?? 'Unable to delete star';
+      })
       .addCase(logoutUser.fulfilled, (state) => {
-        state.myStar = null;
+        state.myStars = [];
+        state.myStarsLoading = false;
+        state.myStarsError = null;
+        state.isMyStarsOpen = false;
         state.trackedStarId = null;
+        state.deletingIds = [];
+        state.deleteError = null;
         state.createError = null;
         state.createFieldErrors = {};
       });
   },
 });
 
-export const { selectStar, setTrackedStarId, toggleTrackMyStar, clearCreateErrors } =
-  starsSlice.actions;
+export const {
+  selectStar,
+  setMyStarsOpen,
+  setTrackedStarId,
+  toggleTrackMyStar,
+  clearCreateErrors,
+  clearDeleteError,
+} = starsSlice.actions;
 export default starsSlice.reducer;

@@ -13,6 +13,7 @@ export interface User {
   email: string;
   createdAt: string;
   hasStar: boolean;
+  starCount: number;
 }
 
 export interface Star {

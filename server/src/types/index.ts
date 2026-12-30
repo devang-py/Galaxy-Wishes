@@ -20,6 +20,7 @@ export interface PublicUser {
   email: string;
   createdAt: string;
   hasStar: boolean;
+  starCount: number;
 }
 
 export interface StarRecord {

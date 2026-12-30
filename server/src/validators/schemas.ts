@@ -10,6 +10,7 @@ export const ALLOWED_NEON_COLORS = [
 
 export const CANVAS_SIZE = 320;
 export const MAX_WISH_LENGTH = 280;
+export const MAX_STARS_PER_USER = 4;
 export const MAX_STROKES = 200;
 export const MAX_POINTS_PER_STROKE = 1000;
 export const MAX_TOTAL_POINTS = 5000;
@@ -79,6 +80,8 @@ export const createStarSchema = z.object({
     .min(1, 'Please write a wish before saving')
     .max(MAX_WISH_LENGTH, `Wish must be at most ${MAX_WISH_LENGTH} characters`),
 });
+
+export const starIdSchema = z.string().uuid('Invalid star id');
 
 export function formatZodError(error: z.ZodError): {
   error: string;

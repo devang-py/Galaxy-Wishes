@@ -1,8 +1,15 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { DrawingCanvas } from '../components/DrawingCanvas';
 import { Navbar } from '../components/Navbar';
-import { DEFAULT_STAR_COLOR, MAX_WISH_LENGTH, NEON_COLORS } from '../constants/colors';
+import {
+  DEFAULT_STAR_COLOR,
+  MAX_STARS_PER_USER,
+  MAX_WISH_LENGTH,
+  NEON_COLORS,
+  STAR_LIMIT_MESSAGE,
+} from '../constants/colors';
+import { useAuth } from '../hooks/useAuth';
 import type { FieldErrors } from '../services/api';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { clearCreateErrors, createStar } from '../store/slices/starsSlice';
@@ -11,6 +18,7 @@ import { validateCreateStarInput } from '../utils/validation';
 
 export function CreateStarPage() {
   const dispatch = useAppDispatch();
+  const { user } = useAuth();
   const { creating, createError, createFieldErrors: serverFieldErrors } = useAppSelector(
     (state) => state.stars
   );
@@ -24,6 +32,38 @@ export function CreateStarPage() {
   useEffect(() => {
     dispatch(clearCreateErrors());
   }, [dispatch]);
+
+  const starCount = user?.starCount ?? 0;
+  const atStarLimit = starCount >= MAX_STARS_PER_USER;
+
+  if (atStarLimit) {
+    return (
+      <div className="page-shell">
+        <Navbar />
+        <main className="page-center">
+          <section className="panel limit-panel">
+            <h1>Star limit reached</h1>
+            <p className="muted-text">
+              {starCount}/{MAX_STARS_PER_USER} stars used
+            </p>
+            <p className="error-text" role="alert">{STAR_LIMIT_MESSAGE}</p>
+            <div className="limit-actions">
+              <Link
+                to="/"
+                state={{ openMyStars: true }}
+                className="btn btn--primary btn--full"
+              >
+                View My Stars
+              </Link>
+              <Link to="/" className="btn btn--ghost btn--full">
+                Back to galaxy
+              </Link>
+            </div>
+          </section>
+        </main>
+      </div>
+    );
+  }
 
   const fieldErrors = { ...serverFieldErrors, ...clientFieldErrors };
 
@@ -55,7 +95,9 @@ export function CreateStarPage() {
       <main className="page-center">
         <form className="panel create-star-form" onSubmit={handleSubmit} noValidate>
           <h1>Create your star</h1>
-          <p className="muted-text">Draw a glowing star and attach your wish to the galaxy.</p>
+          <p className="muted-text">
+            Draw a glowing star and attach your wish ({starCount}/{MAX_STARS_PER_USER} stars used).
+          </p>
 
           <div className="color-picker" role="group" aria-label="Neon color palette">
             {NEON_COLORS.map((option) => (
