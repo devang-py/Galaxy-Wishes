@@ -60,10 +60,10 @@ export function MyStarsPage() {
           {!myStarsLoading && !myStarsError && myStars.length > 0 && (
             <ul className="my-stars-list" aria-label="Your stars">
               {myStars.map((star) => (
-                <li key={star.id}>
+                <li key={star.id} className="my-star-row">
                   <button
                     type="button"
-                    className="my-star-item"
+                    className="my-star-select"
                     onClick={() => handleSelectStar(star.id)}
                   >
                     <StarThumbnail star={star} />
@@ -74,6 +74,11 @@ export function MyStarsPage() {
                       </span>
                     </div>
                   </button>
+                  <div className="my-star-actions">
+                    <Link to={`/stars/${star.id}/edit`} className="btn btn--ghost btn--sm">
+                      Edit
+                    </Link>
+                  </div>
                 </li>
               ))}
             </ul>

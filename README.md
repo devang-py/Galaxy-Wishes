@@ -109,5 +109,7 @@ All validation failures return structured JSON: `{ error, fieldErrors }`.
 | GET | `/api/auth/me` | Protected | Current user + `hasStar` flag |
 | GET | `/api/stars` | Public | All stars (no user emails or user IDs returned) |
 | GET | `/api/stars/mine` | Protected | Current user's stars, newest first |
+| GET | `/api/stars/:id/edit` | Protected | Fetch one of the logged-in user's stars for editing (`404` if missing/not owner) |
 | POST | `/api/stars` | Protected | Create a new star (up to 4 per user; returns `403` when limit is reached) |
+| PUT | `/api/stars/:id` | Protected | Update drawing, color, and wish for the logged-in user's own star |
 | DELETE | `/api/stars/:id` | Protected | Delete the logged-in user's own star (`204`, `404` if missing/not owner, `401` if logged out) |
