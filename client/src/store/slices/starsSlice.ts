@@ -14,11 +14,14 @@ interface StarsState {
   trackedStarId: string | null;
   loading: boolean;
   creating: boolean;
+  updating: boolean;
   deletingIds: string[];
   deleteError: string | null;
   error: string | null;
   createError: string | null;
   createFieldErrors: FieldErrors;
+  updateError: string | null;
+  updateFieldErrors: FieldErrors;
 }
 
 const initialState: StarsState = {
@@ -31,11 +34,14 @@ const initialState: StarsState = {
   trackedStarId: null,
   loading: false,
   creating: false,
+  updating: false,
   deletingIds: [],
   deleteError: null,
   error: null,
   createError: null,
   createFieldErrors: {},
+  updateError: null,
+  updateFieldErrors: {},
 };
 
 export const fetchStars = createAsyncThunk<
@@ -83,6 +89,19 @@ export const createStar = createAsyncThunk<
   }
 });
 
+export const updateStar = createAsyncThunk<
+  Star,
+  { id: string; payload: CreateStarPayload },
+  { rejectValue: ApiErrorPayload }
+>('stars/update', async ({ id, payload }, { rejectWithValue }) => {
+  try {
+    const { star } = await starService.update(id, payload);
+    return star;
+  } catch (err) {
+    return rejectWithValue(toApiErrorPayload(err, 'Unable to save changes'));
+  }
+});
+
 export const deleteStar = createAsyncThunk<
   string,
   string,
@@ -124,6 +143,10 @@ const starsSlice = createSlice({
     clearCreateErrors(state) {
       state.createError = null;
       state.createFieldErrors = {};
+    },
+    clearUpdateErrors(state) {
+      state.updateError = null;
+      state.updateFieldErrors = {};
     },
     clearDeleteError(state) {
       state.deleteError = null;
@@ -172,6 +195,34 @@ const starsSlice = createSlice({
         state.createError = action.payload?.message ?? 'Unable to save your star';
         state.createFieldErrors = action.payload?.fieldErrors ?? {};
       })
+      .addCase(updateStar.pending, (state) => {
+        state.updating = true;
+        state.updateError = null;
+        state.updateFieldErrors = {};
+      })
+      .addCase(updateStar.fulfilled, (state, action) => {
+        const updated = action.payload;
+        state.updating = false;
+        const itemIdx = state.items.findIndex((s) => s.id === updated.id);
+        if (itemIdx !== -1) {
+          state.items[itemIdx] = updated;
+        } else {
+          state.items.unshift(updated);
+        }
+        const mineIdx = state.myStars.findIndex((s) => s.id === updated.id);
+        if (mineIdx !== -1) {
+          state.myStars[mineIdx] = updated;
+        }
+        if (state.selectedStar?.id === updated.id) {
+          state.selectedStar = updated;
+        }
+        state.trackedStarId = updated.id;
+      })
+      .addCase(updateStar.rejected, (state, action) => {
+        state.updating = false;
+        state.updateError = action.payload?.message ?? 'Unable to save changes';
+        state.updateFieldErrors = action.payload?.fieldErrors ?? {};
+      })
       .addCase(deleteStar.pending, (state, action) => {
         state.deleteError = null;
         if (!state.deletingIds.includes(action.meta.arg)) {
@@ -204,6 +255,8 @@ const starsSlice = createSlice({
         state.deleteError = null;
         state.createError = null;
         state.createFieldErrors = {};
+        state.updateError = null;
+        state.updateFieldErrors = {};
       });
   },
 });
@@ -214,6 +267,7 @@ export const {
   setTrackedStarId,
   toggleTrackMyStar,
   clearCreateErrors,
+  clearUpdateErrors,
   clearDeleteError,
 } = starsSlice.actions;
 export default starsSlice.reducer;

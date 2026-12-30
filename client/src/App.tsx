@@ -33,6 +33,14 @@ export function App() {
           }
         />
         <Route
+          path="/stars/:id/edit"
+          element={
+            <ProtectedRoute>
+              <CreateStarPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path="/my-stars"
           element={
             <ProtectedRoute>

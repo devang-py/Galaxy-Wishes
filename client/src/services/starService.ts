@@ -20,9 +20,20 @@ export const starService = {
     return apiRequest<StarsResponse>('/api/stars/mine');
   },
 
+  getForEdit(id: string) {
+    return apiRequest<{ star: Star }>(`/api/stars/${encodeURIComponent(id)}/edit`);
+  },
+
   create(payload: CreateStarPayload) {
     return apiRequest<{ star: Star }>('/api/stars', {
       method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  update(id: string, payload: CreateStarPayload) {
+    return apiRequest<{ star: Star }>(`/api/stars/${encodeURIComponent(id)}`, {
+      method: 'PUT',
       body: JSON.stringify(payload),
     });
   },

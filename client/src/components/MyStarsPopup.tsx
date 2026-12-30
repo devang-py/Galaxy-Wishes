@@ -172,17 +172,26 @@ export function MyStarsPopup({ onClose }: MyStarsPopupProps) {
                         </button>
                       </>
                     ) : (
-                      <button
-                        type="button"
-                        className="btn btn--danger btn--sm"
-                        disabled={isDeleting}
-                        onClick={() => {
-                          dispatch(clearDeleteError());
-                          setConfirmingId(star.id);
-                        }}
-                      >
-                        {isDeleting ? 'Deleting...' : 'Delete'}
-                      </button>
+                      <>
+                        <Link
+                          to={`/stars/${star.id}/edit`}
+                          className="btn btn--ghost btn--sm"
+                          onClick={onClose}
+                        >
+                          Edit
+                        </Link>
+                        <button
+                          type="button"
+                          className="btn btn--danger btn--sm"
+                          disabled={isDeleting}
+                          onClick={() => {
+                            dispatch(clearDeleteError());
+                            setConfirmingId(star.id);
+                          }}
+                        >
+                          {isDeleting ? 'Deleting...' : 'Delete'}
+                        </button>
+                      </>
                     )}
                   </div>
                 </li>

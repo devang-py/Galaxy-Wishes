@@ -64,6 +64,7 @@ interface PlacedStar {
 interface CachedSprite {
   canvas: HTMLCanvasElement;
   logicalSize: number;
+  signature: string;
 }
 
 // Off-center Milky Way band geometry (normalized screen coordinates)
@@ -243,7 +244,11 @@ function spawnComet(width: number, height: number): Comet {
   };
 }
 
-function createStarSprite(star: Star): CachedSprite {
+function getStarSignature(star: Star): string {
+  return `${star.color}|${JSON.stringify(star.drawing)}`;
+}
+
+function createStarSprite(star: Star, signature: string): CachedSprite {
   const logicalSize = 128;
   const padding = 28;
   const scale = (logicalSize - padding * 2) / DRAWING_CANVAS_SIZE;
@@ -268,7 +273,7 @@ function createStarSprite(star: Star): CachedSprite {
     }
   }
 
-  return { canvas, logicalSize };
+  return { canvas, logicalSize, signature };
 }
 
 export function GalaxyCanvas({ stars, trackedStarId, onSelectStar }: GalaxyCanvasProps) {
@@ -286,8 +291,10 @@ export function GalaxyCanvas({ stars, trackedStarId, onSelectStar }: GalaxyCanva
       if (!validIds.has(id)) cache.delete(id);
     }
     for (const star of stars) {
-      if (!cache.has(star.id)) {
-        cache.set(star.id, createStarSprite(star));
+      const signature = getStarSignature(star);
+      const cached = cache.get(star.id);
+      if (!cached || cached.signature !== signature) {
+        cache.set(star.id, createStarSprite(star, signature));
       }
     }
 

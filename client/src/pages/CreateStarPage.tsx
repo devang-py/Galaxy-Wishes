@@ -1,5 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { DrawingCanvas } from '../components/DrawingCanvas';
 import { Navbar } from '../components/Navbar';
 import {
@@ -11,30 +11,75 @@ import {
 } from '../constants/colors';
 import { useAuth } from '../hooks/useAuth';
 import type { FieldErrors } from '../services/api';
+import { starService } from '../services/starService';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
-import { clearCreateErrors, createStar } from '../store/slices/starsSlice';
+import {
+  clearCreateErrors,
+  clearUpdateErrors,
+  createStar,
+  updateStar,
+} from '../store/slices/starsSlice';
 import type { Stroke } from '../types';
 import { validateCreateStarInput } from '../utils/validation';
 
 export function CreateStarPage() {
+  const { id: starId } = useParams<{ id: string }>();
+  const isEditMode = Boolean(starId);
+
   const dispatch = useAppDispatch();
   const { user } = useAuth();
-  const { creating, createError, createFieldErrors: serverFieldErrors } = useAppSelector(
-    (state) => state.stars
-  );
+  const {
+    creating,
+    createError,
+    createFieldErrors,
+    updating,
+    updateError,
+    updateFieldErrors,
+  } = useAppSelector((state) => state.stars);
   const navigate = useNavigate();
 
   const [strokes, setStrokes] = useState<Stroke[]>([]);
   const [color, setColor] = useState(DEFAULT_STAR_COLOR);
   const [wish, setWish] = useState('');
   const [clientFieldErrors, setClientFieldErrors] = useState<FieldErrors>({});
+  const [loadingStar, setLoadingStar] = useState(isEditMode);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const loadStarForEdit = useCallback(async () => {
+    if (!starId) return;
+    setLoadingStar(true);
+    setLoadError(null);
+    try {
+      const { star } = await starService.getForEdit(starId);
+      setStrokes(star.drawing);
+      setColor(star.color);
+      setWish(star.wish);
+      setClientFieldErrors({});
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : 'Unable to load star');
+    } finally {
+      setLoadingStar(false);
+    }
+  }, [starId]);
 
   useEffect(() => {
     dispatch(clearCreateErrors());
-  }, [dispatch]);
+    dispatch(clearUpdateErrors());
+    setClientFieldErrors({});
+
+    if (isEditMode) {
+      void loadStarForEdit();
+    } else {
+      setStrokes([]);
+      setColor(DEFAULT_STAR_COLOR);
+      setWish('');
+      setLoadingStar(false);
+      setLoadError(null);
+    }
+  }, [dispatch, isEditMode, loadStarForEdit]);
 
   const starCount = user?.starCount ?? 0;
-  const atStarLimit = starCount >= MAX_STARS_PER_USER;
+  const atStarLimit = !isEditMode && starCount >= MAX_STARS_PER_USER;
 
   if (atStarLimit) {
     return (
@@ -65,11 +110,58 @@ export function CreateStarPage() {
     );
   }
 
+  if (isEditMode && loadingStar) {
+    return (
+      <div className="page-shell">
+        <Navbar />
+        <main className="page-center">
+          <section className="panel limit-panel">
+            <h1>Edit your star</h1>
+            <p className="muted-text">Loading star...</p>
+          </section>
+        </main>
+      </div>
+    );
+  }
+
+  if (isEditMode && loadError) {
+    return (
+      <div className="page-shell">
+        <Navbar />
+        <main className="page-center">
+          <section className="panel limit-panel">
+            <h1>Edit your star</h1>
+            <p className="error-text" role="alert">{loadError}</p>
+            <div className="limit-actions">
+              <button
+                type="button"
+                className="btn btn--primary btn--full"
+                onClick={() => void loadStarForEdit()}
+              >
+                Try again
+              </button>
+              <Link to="/" className="btn btn--ghost btn--full">
+                Back to galaxy
+              </Link>
+            </div>
+          </section>
+        </main>
+      </div>
+    );
+  }
+
+  const isSaving = isEditMode ? updating : creating;
+  const serverError = isEditMode ? updateError : createError;
+  const serverFieldErrors = isEditMode ? updateFieldErrors : createFieldErrors;
   const fieldErrors = { ...serverFieldErrors, ...clientFieldErrors };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    dispatch(clearCreateErrors());
+    if (isEditMode) {
+      dispatch(clearUpdateErrors());
+    } else {
+      dispatch(clearCreateErrors());
+    }
 
     const validation = validateCreateStarInput({
       drawing: strokes,
@@ -83,6 +175,15 @@ export function CreateStarPage() {
     }
 
     setClientFieldErrors({});
+
+    if (isEditMode && starId) {
+      const result = await dispatch(updateStar({ id: starId, payload: validation.data }));
+      if (updateStar.fulfilled.match(result)) {
+        navigate('/', { state: { trackStarId: result.payload.id } });
+      }
+      return;
+    }
+
     const result = await dispatch(createStar(validation.data));
     if (createStar.fulfilled.match(result)) {
       navigate('/', { state: { trackMyStar: true } });
@@ -94,9 +195,11 @@ export function CreateStarPage() {
       <Navbar />
       <main className="page-center">
         <form className="panel create-star-form" onSubmit={handleSubmit} noValidate>
-          <h1>Create your star</h1>
+          <h1>{isEditMode ? 'Edit your star' : 'Create your star'}</h1>
           <p className="muted-text">
-            Draw a glowing star and attach your wish ({starCount}/{MAX_STARS_PER_USER} stars used).
+            {isEditMode
+              ? 'Update your star drawing, colors, or wish.'
+              : `Draw a glowing star and attach your wish (${starCount}/${MAX_STARS_PER_USER} stars used).`}
           </p>
 
           <div className="color-picker" role="group" aria-label="Neon color palette">
@@ -164,13 +267,25 @@ export function CreateStarPage() {
             {fieldErrors.wish && <span className="field-error">{fieldErrors.wish}</span>}
           </label>
 
-          {createError && !Object.keys(serverFieldErrors).length && (
-            <p className="error-text" role="alert">{createError}</p>
+          {serverError && !Object.keys(serverFieldErrors).length && (
+            <p className="error-text" role="alert">{serverError}</p>
           )}
 
-          <button type="submit" className="btn btn--primary btn--full" disabled={creating}>
-            {creating ? 'Saving star...' : 'Launch star into galaxy'}
+          <button type="submit" className="btn btn--primary btn--full" disabled={isSaving}>
+            {isEditMode
+              ? isSaving
+                ? 'Saving changes...'
+                : 'Save changes'
+              : isSaving
+                ? 'Saving star...'
+                : 'Launch star into galaxy'}
           </button>
+
+          {isEditMode && (
+            <Link to="/" className="btn btn--ghost btn--full">
+              Cancel
+            </Link>
+          )}
         </form>
       </main>
     </div>

@@ -48,6 +48,31 @@ export const starController = {
     }
   },
 
+  async getForEdit(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.userId) {
+        res.status(401).json({ error: 'Authentication required' });
+        return;
+      }
+
+      const parsedId = starIdSchema.safeParse(req.params.id);
+      if (!parsedId.success) {
+        res.status(404).json({ error: 'Star not found' });
+        return;
+      }
+
+      const star = await starModel.findByIdAndUserId(parsedId.data, req.userId);
+      if (!star) {
+        res.status(404).json({ error: 'Star not found' });
+        return;
+      }
+
+      res.json({ star: toPublicStar(star) });
+    } catch (err) {
+      next(err);
+    }
+  },
+
   async create(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
       if (!req.userId) {
@@ -81,6 +106,45 @@ export const starController = {
       }
 
       res.status(201).json({ star: toPublicStar(result.star) });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async update(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+      if (!req.userId) {
+        res.status(401).json({ error: 'Authentication required' });
+        return;
+      }
+
+      const parsedId = starIdSchema.safeParse(req.params.id);
+      if (!parsedId.success) {
+        res.status(404).json({ error: 'Star not found' });
+        return;
+      }
+
+      const parsed = createStarSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json(formatZodError(parsed.error));
+        return;
+      }
+
+      const { drawing, color, wish } = parsed.data;
+      const updated = await starModel.updateByIdAndUserId(
+        parsedId.data,
+        req.userId,
+        drawing,
+        color,
+        wish
+      );
+
+      if (!updated) {
+        res.status(404).json({ error: 'Star not found' });
+        return;
+      }
+
+      res.json({ star: toPublicStar(updated) });
     } catch (err) {
       next(err);
     }

@@ -27,6 +27,19 @@ export const starModel = {
     return result.rows;
   },
 
+  async findByIdAndUserId(
+    starId: string,
+    userId: string
+  ): Promise<Omit<StarRecord, 'user_id'> | null> {
+    const result = await pool.query<Omit<StarRecord, 'user_id'>>(
+      `SELECT id, drawing, color, wish, created_at
+       FROM stars
+       WHERE id = $1 AND user_id = $2`,
+      [starId, userId]
+    );
+    return result.rows[0] ?? null;
+  },
+
   async countByUserId(userId: string): Promise<number> {
     const result = await pool.query<{ count: string }>(
       `SELECT COUNT(*)::text AS count
@@ -89,6 +102,23 @@ export const starModel = {
     } finally {
       client.release();
     }
+  },
+
+  async updateByIdAndUserId(
+    starId: string,
+    userId: string,
+    drawing: Stroke[],
+    color: string,
+    wish: string
+  ): Promise<Omit<StarRecord, 'user_id'> | null> {
+    const result = await pool.query<Omit<StarRecord, 'user_id'>>(
+      `UPDATE stars
+       SET drawing = $3::jsonb, color = $4, wish = $5
+       WHERE id = $1 AND user_id = $2
+       RETURNING id, drawing, color, wish, created_at`,
+      [starId, userId, JSON.stringify(drawing), color, wish]
+    );
+    return result.rows[0] ?? null;
   },
 
   async deleteByIdAndUserId(starId: string, userId: string): Promise<boolean> {
