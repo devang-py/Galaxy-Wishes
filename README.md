@@ -58,7 +58,7 @@ cp .env.example .env
 
 Fill in `server/.env`:
 - `DATABASE_URL` — your Neon PostgreSQL **pooled** connection string
-- `JWT_SECRET` — a long random string (`node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`)
+- `JWT_SECRET` — a long random string (choose your own im not telling mine )
 
 Apply the database schema and start the dev server:
 
@@ -108,6 +108,6 @@ All validation failures return structured JSON: `{ error, fieldErrors }`.
 | POST | `/api/auth/logout` | Public | Clear auth cookie |
 | GET | `/api/auth/me` | Protected | Current user + `hasStar` flag |
 | GET | `/api/stars` | Public | All stars (no user emails or user IDs returned) |
-| GET | `/api/stars/me` | Protected | Current user's most recent star (or `null`) |
+| GET | `/api/stars/mine` | Protected | Current user's stars, newest first |
 | POST | `/api/stars` | Protected | Create a new star (up to 4 per user; returns `403` when limit is reached) |
 | DELETE | `/api/stars/:id` | Protected | Delete the logged-in user's own star (`204`, `404` if missing/not owner, `401` if logged out) |

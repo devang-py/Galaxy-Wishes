@@ -143,6 +143,7 @@ const starsSlice = createSlice({
         state.loading = false;
         state.error = action.payload?.message ?? 'Unable to load stars';
       })
+      // fetchMyStars
       .addCase(fetchMyStars.pending, (state) => {
         state.myStarsLoading = true;
         state.myStarsError = null;

@@ -4,6 +4,7 @@ import { ProtectedRoute } from './components/ProtectedRoute';
 import { CreateStarPage } from './pages/CreateStarPage';
 import { GalaxyPage } from './pages/GalaxyPage';
 import { LoginPage } from './pages/LoginPage';
+import { MyStarsPage } from './pages/MyStarsPage';
 import { SignupPage } from './pages/SignupPage';
 import { useAppDispatch } from './store/hooks';
 import { fetchMe } from './store/slices/authSlice';
@@ -28,6 +29,14 @@ export function App() {
           element={
             <ProtectedRoute>
               <CreateStarPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/my-stars"
+          element={
+            <ProtectedRoute>
+              <MyStarsPage />
             </ProtectedRoute>
           }
         />

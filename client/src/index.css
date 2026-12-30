@@ -530,7 +530,7 @@ a:focus-visible {
   font-size: 0.78rem;
 }
 
-/* My Stars popup */
+/* My Stars popup & page */
 .my-stars-popup {
   max-width: 520px;
   align-items: stretch;
@@ -556,6 +556,12 @@ a:focus-visible {
 .my-stars-popup__error {
   margin: 0;
   text-align: left;
+}
+
+.my-stars-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
 }
 
 .my-stars-state {
@@ -616,6 +622,28 @@ a:focus-visible {
   outline: 1px solid var(--accent);
   outline-offset: 4px;
   border-radius: 4px;
+}
+
+.my-star-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  background: #05070c;
+  color: var(--text);
+  font-family: var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 150ms ease;
+}
+
+.my-star-item:hover,
+.my-star-item:focus-visible {
+  border-color: var(--accent);
+  outline: none;
 }
 
 .my-star-thumb {
